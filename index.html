@@ -138,7 +138,7 @@ textarea.title.edit-input{resize:none;overflow:hidden;display:none;padding:.1rem
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getFirestore,doc,onSnapshot,setDoc,updateDoc,arrayUnion} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,persistentSingleTabManager,doc,onSnapshot,setDoc,updateDoc,arrayUnion} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC7AKsuiU3NKxR_rWb2ktLJz1lOzSRdxAY",
@@ -149,7 +149,9 @@ const firebaseConfig = {
   appId: "1:832578051275:web:8d9053c9bf620399230f4e"
 };
 
-const db = getFirestore(initializeApp(firebaseConfig));
+// The Android app (android/) shows this same page and keeps a copy of the book for when there is no connection.
+const inApp = location.hostname === "appassets.androidplatform.net";
+const db = initializeFirestore(initializeApp(firebaseConfig), inApp ? {localCache:persistentLocalCache({tabManager:persistentSingleTabManager({forceOwnership:true})})} : {});
 const ref = doc(db, "club", "state");
 const $ = id => document.getElementById(id);
 
@@ -454,6 +456,10 @@ if (document.fonts) document.fonts.ready.then(fitAll);
 onSnapshot(ref, snap => {
   if (!snap.exists()){
     if (!snap.metadata.fromCache) setDoc(ref, {current:{...BLANK}, history:[]});
+    else {
+      $("msg").hidden = false;
+      $("msg").textContent = "Couldn't load the book. Check your connection.";
+    }
     return;
   }
   const d = snap.data();
